@@ -1,0 +1,35 @@
+{
+ "build": "21750826",
+ "sha256": {
+  "GameAssembly.dll": "4350a7ae25ba7aec35677c213fdceabbb638676bb00ab59131d7d9c37b6e3d9e",
+  "Megabonk_Data/il2cpp_data/Metadata/global-metadata.dat": "17b506a77616b943b414b9a42d35e3acbdaf71eec5dc6c470fc4da338010d550"
+ },
+ "size": {
+  "Megabonk_Data/globalgamemanagers": 179692,
+  "Megabonk_Data/globalgamemanagers.assets": 1037196,
+  "Megabonk_Data/globalgamemanagers.assets.resS": 2796240,
+  "Megabonk_Data/level0": 5068,
+  "Megabonk_Data/level1": 2101944,
+  "Megabonk_Data/level1.resS": 116112,
+  "Megabonk_Data/level2": 10417064,
+  "Megabonk_Data/level2.resS": 74576,
+  "Megabonk_Data/level3": 3652,
+  "Megabonk_Data/level4": 2701248,
+  "Megabonk_Data/resources.assets": 527348,
+  "Megabonk_Data/resources.assets.resS": 2621536,
+  "Megabonk_Data/sharedassets0.assets": 131699616,
+  "Megabonk_Data/sharedassets0.assets.resS": 888864,
+  "Megabonk_Data/sharedassets1.assets": 50251684,
+  "Megabonk_Data/sharedassets1.assets.resS": 113115008,
+  "Megabonk_Data/sharedassets1.resource": 60845700,
+  "Megabonk_Data/sharedassets2.assets": 5503192,
+  "Megabonk_Data/sharedassets2.assets.resS": 10434976,
+  "Megabonk_Data/sharedassets2.resource": 5365152,
+  "Megabonk_Data/sharedassets3.assets": 2017,
+  "Megabonk_Data/sharedassets4.assets": 693876,
+  "Megabonk_Data/sharedassets4.assets.resS": 564048,
+  "Megabonk_Data/sharedassets4.resource": 1780640,
+  "Megabonk_Data/Resources/unity default resources": 5891748,
+  "Megabonk_Data/Resources/unity_builtin_extra": 384980
+ }
+}

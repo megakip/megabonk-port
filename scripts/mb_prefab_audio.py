@@ -8,14 +8,14 @@
 # loop, playOnAwake, enabled, rolloffMode 0 log / 1 linear / 2 custom, min/max distance, spatialBlend = the first key of
 # panLevelCustomCurve, the custom rolloff curve), and the RandomSfx / AudioSpamFilter on the same GameObject (fields from
 # data/_components, made by mb_dump_data.py --components).
-import json, sys, time
+import json, os, sys, time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mb_dump_unity import UnityDumper  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-GAME = str(ROOT / 're' / 'game_21750826' / 'Megabonk_Data')
+GAME = os.environ.get('MEGABONK_DATA') or str(ROOT / 're' / 'game_21750826' / 'Megabonk_Data')
 
 
 def components_by_source(cls):

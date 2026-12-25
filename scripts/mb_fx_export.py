@@ -26,7 +26,7 @@ import UnityPy
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = ROOT.parent
-GAME = ROOT / 're' / 'game_21750826' / 'Megabonk_Data'
+GAME = Path(os.environ.get('MEGABONK_DATA') or ROOT / 're' / 'game_21750826' / 'Megabonk_Data')
 GODOT = ROOT / 'game'                 # de namaak (Godot-project) in deze repo
 FILES = ('sharedassets1.assets', 'sharedassets2.assets', 'sharedassets4.assets', 'level2', 'level4')
 LOAD = ('globalgamemanagers.assets', 'resources.assets', 'sharedassets0.assets', 'sharedassets1.assets',

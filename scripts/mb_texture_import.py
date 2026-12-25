@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]                       # megabonk/
-GAME = ROOT / 're' / 'game_21750826' / 'Megabonk_Data'
+GAME = Path(os.environ.get('MEGABONK_DATA') or ROOT / 're' / 'game_21750826' / 'Megabonk_Data')
 OUT = ROOT / 'data' / '_unity' / 'texture_settings.json'
 GODOT = ROOT / 'game'
 

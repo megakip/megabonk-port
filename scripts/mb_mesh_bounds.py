@@ -13,7 +13,7 @@ voor beeld 0 van elke animatie. mb_godot_export.py kopieert het mee naar game/da
 import glob, json, os, sys
 import UnityPy
 
-GAME = r'C:\Program Files (x86)\Steam\steamapps\common\Megabonk\Megabonk_Data'
+GAME = os.environ.get('MEGABONK_DATA') or r'C:\Program Files (x86)\Steam\steamapps\common\Megabonk\Megabonk_Data'
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 

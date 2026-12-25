@@ -15,7 +15,7 @@ from pathlib import Path
 import UnityPy
 
 ROOT = Path(__file__).resolve().parent.parent
-GAME = r'C:\Program Files (x86)\Steam\steamapps\common\Megabonk\Megabonk_Data'
+GAME = os.environ.get('MEGABONK_DATA') or r'C:\Program Files (x86)\Steam\steamapps\common\Megabonk\Megabonk_Data'
 BAD = re.compile(r'[<>:"/\\|?*]')
 SETTINGS = ('TimeManager', 'PhysicsManager', 'TagManager', 'BuildSettings', 'InputManager', 'QualitySettings',
             'AudioManager', 'NavMeshProjectSettings', 'GraphicsSettings', 'PlayerSettings', 'MonoManager')

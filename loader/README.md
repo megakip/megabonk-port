@@ -1,238 +1,238 @@
 # megabonk_nx
 
-Megabonk (de Godot 4.7.2-namaak) als echte Switch-homebrew (`.nro`).
+Megabonk (the Godot 4.7.2 remake) as real Switch homebrew (`.nro`).
 
-De `.nro` is een lader. Hij start de officiële **Android-versie van Godot 4.7.2**
-(`libgodot_android.so`, ARM64) direct op de Switch. Er draait geen Windows en
-niets wordt nagebootst: de Switch voert de Godot-code zelf uit. Tekenen gaat via
-Vulkan (Mesa NVK) op de GPU van de Switch.
+The `.nro` is a loader. It starts the official **Android version of Godot 4.7.2**
+(`libgodot_android.so`, ARM64) directly on the Switch. No Windows runs and
+nothing is emulated: the Switch executes the Godot code itself. Drawing goes through
+Vulkan (Mesa NVK) on the Switch's GPU.
 
-De game zelf is een gewone Godot-export van het pc-project (`game.pck`). Op de
-pc zet `megabonk/switch/maak_switch_build.ps1` die om in één pakket
-(`assets.nxpack` + `assets.nxidx`); dat leest de lader.
+The game itself is an ordinary Godot export of the PC project (`game.pck`). On the
+PC, `megabonk/switch/maak_switch_build.ps1` turns it into a single pack
+(`assets.nxpack` + `assets.nxidx`); the loader reads that.
 
-## Op de SD-kaart
+## On the SD card
 
 ```text
 sdmc:/switch/megabonk_nx/
-├── megabonk_nx.nro        <- zelf bouwen, zie "Bouwen"
+├── megabonk_nx.nro        <- build it yourself, see "Building"
 ├── libgodot_android.so    <- Godot 4.7.2 android_release.apk: lib/arm64-v8a/
-├── libc++_shared.so       <- idem
-├── assets.nxpack          <- alle bestanden van de export, achter elkaar
-├── assets.nxidx           <- de inhoudsopgave daarvan
-├── assets/project.binary  <- alleen voor de controle "pakket verouderd?"
-├── libmb_core.android.arm64.so <- Rust-extensie van de namaak (game/bin/), als die er is
-└── save/                  <- maakt de lader zelf (config.txt, logboek, saves)
+├── libc++_shared.so       <- same
+├── assets.nxpack          <- all files of the export, one after another
+├── assets.nxidx           <- its table of contents
+├── assets/project.binary  <- only for the "pack out of date?" check
+├── libmb_core.android.arm64.so <- Rust extension of the remake (game/bin/), if there is one
+└── save/                  <- created by the loader itself (config.txt, log, saves)
 ```
 
-`maak_switch_build.ps1 -SD` zet dit neer (en haalt een oude `game.pck` en oude
-losse bestanden in `assets/` weg). Start: houd **R** ingedrukt en start een game
-(volledig geheugen), kies dan Megabonk in het homebrew-menu. Niet starten vanuit
-het Album.
+`maak_switch_build.ps1 -SD` puts this in place (and removes an old `game.pck` and old
+loose files in `assets/`). To start: hold **R** and start a game
+(full memory), then pick Megabonk in the homebrew menu. Do not start it from
+the Album.
 
 ## config.txt
 
-`save/config.txt`: één sleutel per regel, `naam waarde`; een regel met `#` vooraan
-telt niet. Ontbreekt een sleutel, dan geldt de standaard. De lader schrijft het
-bestand alleen zelf als het er nog niet is; een bestaand `config.txt` krijgt de
-nieuwe sleutels dus niet vanzelf: zet ze er zelf in.
+`save/config.txt`: one key per line, `naam waarde`; a line with `#` at the front
+does not count. If a key is missing, the default applies. The loader only writes the
+file itself when it does not exist yet; an existing `config.txt` therefore does not get
+the new keys automatically: add them yourself.
 
-| Sleutel | Standaard | Wat |
+| Key | Default | What |
 |---|---|---|
-| `screen_width`, `screen_height` | 1280, 720 | resolutie |
-| `enable_vulkan` | 1 | 0 = OpenGL ES (nvc0) in plaats van Vulkan |
-| `home_suspend` | 0 | 1 = oud HOME-gedrag (het systeem bevriest het spel); standaard pauzeert de lader het spel zelf |
-| `deadzone` | 18 | dode zone van de sticks, procent |
-| `assetpack` | 1 | 0 = geen pakket, losse bestanden |
-| `pack_shared_fd` | 1 | elke asset-handle leest via de ene open fd van het pakket, zonder eigen `open()`/`close()` op de SD per asset (ook Godot's "bestaat dit bestand?" kostte zo'n open). De reads gaan om de beurt; een groot blok (de map-bundel, 41 MB) leest hij per 1 MB, zodat andere draden ertussen kunnen. 0 = oude manier |
-| `pack_cache_kb` | 24576 | RAM voor kleine bestanden uit het pakket (tot 64 KB per stuk: scripts, `.remap`, `.import`, kleine scènes): na de eerste keer lezen uit het geheugen. 0 = uit |
-| `pack_miss_sd` | 2 | een bestand dat niet in het pakket zit: 0 = meteen "bestaat niet", 1 = ook nog op de SD in `assets/` zoeken (oud), 2 = 1 alleen als `assets/` meer bevat dan `project.binary` |
-| `thread_cores` | 1 | waar de draden draaien (zie "Draden en kernen"). 1 = de eigen draden van de lader gaan van kern 0 af, behalve de spel-draad: de audio-feeder naar kern 2, `main()` en de pad-sampler naar kern 1; de draden van Godot en Mesa houden alle kernen. 2 = ook de draden van Godot en Mesa alleen op kern 1 en 2 (zoals `thread_cores 1` vóór 19-10 was). 0 = niets verplaatsen (oud gedrag) |
-| `audio_core` | 0 | 1 of 2 = de audio-feeder (daar mixt Godot de klank) op die kern, wat `thread_cores` ook zegt. 0 = zoals `thread_cores`. `thread_cores 0` met `audio_core 2` verplaatst alleen de feeder |
-| `main_core` | 0 | 1 of 2 = `main()` en de pad-sampler op die kern. 0 = zoals `thread_cores` |
-| `cpu_clock` | 0 | CPU-klok tijdens het spelen in MHz, bv. `1785` (hoogstens 1785, de klok van FastLoad; standaard is 1020). Meer warmte en accu. Lager dan 1785 (bv. `1224`): de lader zet hem pas als de boost van het opstarten uit gaat, want het opstarten loopt op een boost (1785 MHz). 0 = uit |
-| `load_boost` | 2 | hoe een laad-boost de CPU sneller maakt (zie "Laad-boost"). 2 = alleen de CPU naar 1785 MHz via de klokdienst (clkrst/pcv, net als `cpu_clock`); de GPU houdt zijn klok. Lukt dat niet, dan FastLoad. 1 = FastLoad: CPU 1785 MHz, maar de GPU op 76,8 MHz (oud gedrag). 0 = geen boost |
-| `worker_threads` | 0 | Godot-instelling `threading/worker_pool/max_threads` (1..8). 0 = niet zetten, Godot kiest zelf |
-| `render_thread` | -1 | Godot-instelling `rendering/driver/threads/thread_model`: 0 = 1 (Safe, tekenen op de spel-draad), 1 = 2 (eigen render-draad). -1 = niet zetten |
-| `max_physics_steps` | 4 | Godot-instelling `physics/common/max_physics_steps_per_frame` (1..16; 0, negatief of geen getal = 4, boven 16 = 16) |
-| `ui_mode`, `rendering_method` | desktop, mobile | UI-stand; renderer van Godot |
+| `screen_width`, `screen_height` | 1280, 720 | resolution |
+| `enable_vulkan` | 1 | 0 = OpenGL ES (nvc0) instead of Vulkan |
+| `home_suspend` | 0 | 1 = old HOME behavior (the system freezes the game); by default the loader pauses the game itself |
+| `deadzone` | 18 | dead zone of the sticks, percent |
+| `assetpack` | 1 | 0 = no pack, loose files |
+| `pack_shared_fd` | 1 | every asset handle reads through the one open fd of the pack, without its own `open()`/`close()` on the SD per asset (Godot's "does this file exist?" also cost such an open). The reads take turns; a large block (the map bundle, 41 MB) is read 1 MB at a time, so other threads can get in between. 0 = old way |
+| `pack_cache_kb` | 24576 | RAM for small files from the pack (up to 64 KB each: scripts, `.remap`, `.import`, small scenes): after the first read they come from memory. 0 = off |
+| `pack_miss_sd` | 2 | a file that is not in the pack: 0 = "does not exist" right away, 1 = also search on the SD in `assets/` (old), 2 = 1 only if `assets/` contains more than `project.binary` |
+| `thread_cores` | 1 | where the threads run (see "Threads and cores"). 1 = the loader's own threads move off core 0, except the game thread: the audio feeder to core 2, `main()` and the pad sampler to core 1; the threads of Godot and Mesa keep all cores. 2 = the threads of Godot and Mesa also only on cores 1 and 2 (as `thread_cores 1` was before 19-10). 0 = move nothing (old behavior) |
+| `audio_core` | 0 | 1 or 2 = the audio feeder (that is where Godot mixes the sound) on that core, whatever `thread_cores` says. 0 = as `thread_cores`. `thread_cores 0` with `audio_core 2` moves only the feeder |
+| `main_core` | 0 | 1 or 2 = `main()` and the pad sampler on that core. 0 = as `thread_cores` |
+| `cpu_clock` | 0 | CPU clock while playing in MHz, e.g. `1785` (at most 1785, the FastLoad clock; the default is 1020). More heat and battery use. Lower than 1785 (e.g. `1224`): the loader only sets it once the startup boost goes off, because startup runs on a boost (1785 MHz). 0 = off |
+| `load_boost` | 2 | how a load boost makes the CPU faster (see "Load boost"). 2 = only the CPU to 1785 MHz through the clock service (clkrst/pcv, same as `cpu_clock`); the GPU keeps its clock. If that fails, then FastLoad. 1 = FastLoad: CPU 1785 MHz, but the GPU at 76.8 MHz (old behavior). 0 = no boost |
+| `worker_threads` | 0 | Godot setting `threading/worker_pool/max_threads` (1..8). 0 = do not set, Godot chooses itself |
+| `render_thread` | -1 | Godot setting `rendering/driver/threads/thread_model`: 0 = 1 (Safe, drawing on the game thread), 1 = 2 (separate render thread). -1 = do not set |
+| `max_physics_steps` | 4 | Godot setting `physics/common/max_physics_steps_per_frame` (1..16; 0, negative or not a number = 4, above 16 = 16) |
+| `ui_mode`, `rendering_method` | desktop, mobile | UI mode; Godot's renderer |
 
-De drie Godot-instellingen schrijft de lader in zijn eigen `override.cfg`
-(`save/_ovr/`). Met de standaarden is die precies zoals vóór deze sleutels.
+The loader writes the three Godot settings into its own `override.cfg`
+(`save/_ovr/`). With the defaults it is exactly as before these keys.
 
-**HOME met `render_thread 1`** (sinds 25-10): bij HOME wacht de lader eerst 80 ms
-voordat hij de engine pauzeert. Godot's eigen render-draad kan dan nog het laatste
-beeld tekenen, en het pauzeren (`onRendererPaused`) schrijft de pijplijn-cache van de
-GPU op de spel-draad weg; dat mag niet tegelijk [A]. Er komt geen nieuw beeld meer
-(de lus stapt niet), dus 80 ms (ruim 2 beelden) is genoeg. In het logboek:
+**HOME with `render_thread 1`** (since 25-10): on HOME the loader first waits 80 ms
+before it pauses the engine. Godot's own render thread can then still draw the last
+frame, and pausing (`onRendererPaused`) writes the GPU's pipeline cache to disk on
+the game thread; those must not happen at the same time [A]. No new frame comes after that
+(the loop does not step), so 80 ms (well over 2 frames) is enough. In the log:
 `>> paused (out of focus) after N frames (render thread: 80 ms wait first)`.
 
-## Testprofiel (`config_test.txt`)
+## Test profile (`config_test.txt`)
 
-Na `config.txt` leest de lader ook `save/config_test.txt`: dezelfde sleutels, één per
-regel, en elke sleutel daarin wint van `config.txt`. De lader schrijft dit bestand nooit
-en zet niets ervan in `config.txt`. Weghalen = terug naar alleen `config.txt`.
+After `config.txt` the loader also reads `save/config_test.txt`: the same keys, one per
+line, and every key in it wins over `config.txt`. The loader never writes this file
+and puts nothing from it into `config.txt`. Removing it = back to only `config.txt`.
 
-Zo kan megakip alle tests in één sessie doen, zonder de SD-kaart naar de pc te brengen:
-het spel schrijft het bestand zelf vanuit het debugmenu (tab Beeld;
-`BenchGate.write_loader_profile(naam)`, alleen op de Switch). Het profiel geldt vanaf de
-volgende start van het spel.
+This way megakip can do all tests in one session, without bringing the SD card to the PC:
+the game writes the file itself from the debug menu (tab Beeld;
+`BenchGate.write_loader_profile(naam)`, only on the Switch). The profile applies from the
+next start of the game.
 
-| Profiel | `config_test.txt` |
+| Profile | `config_test.txt` |
 |---|---|
-| `gewoon` | geen bestand (alleen `config.txt`) |
+| `gewoon` | no file (only `config.txt`) |
 | `render` | `render_thread 1` |
 | `render+kernen` | `render_thread 1`, `thread_cores 2` |
-| `render+30` | `render_thread 1`, `max_physics_steps 2` (VSync 'Half' zet het spel zelf) |
+| `render+30` | `render_thread 1`, `max_physics_steps 2` (the game sets VSync 'Half' itself) |
 
-In het logboek staat bij elke start welke sleutels uit het profiel kwamen:
-`[cfg] profiel: render_thread 1, thread_cores 2 (uit config_test.txt)`, of
-`[cfg] profiel: geen (config_test.txt is er niet)`. Een fout getal krijgt dezelfde
-standaard als in `config.txt` (bv. `thread_cores 9` wordt 0).
+At every start the log shows which keys came from the profile:
+`[cfg] profiel: render_thread 1, thread_cores 2 (uit config_test.txt)`, or
+`[cfg] profiel: geen (config_test.txt is er niet)`. A wrong number gets the same
+default as in `config.txt` (e.g. `thread_cores 9` becomes 0).
 
-## Laad-boost
+## Load boost
 
-Tijdens het laden maakt de lader de CPU sneller (1785 MHz in plaats van 1020).
-Hoe, zegt `load_boost`:
+During loading the loader makes the CPU faster (1785 MHz instead of 1020).
+`load_boost` says how:
 
-- **2 (standaard sinds 19-10): alleen de CPU.** De lader zet de CPU via de
-  klokdienst (clkrst, op oude firmware pcv; dezelfde weg als `cpu_clock`) op
-  1785 MHz. De GPU houdt zijn eigen klok. Na de eerste keer leest de lader de klok
-  terug; staat hij niet op 1785, dan is elke volgende boost FastLoad (regel
-  `[clock] load_boost 2: ...` in het logboek). Niet op de Switch getest [O].
-  FastLoad zet ook het geheugen hoger (1600 MHz); deze boost niet.
-- **1: FastLoad** (zoals vóór 19-10): CPU 1785 MHz, maar de GPU op 76,8 MHz.
-  [M] Op 19-10 (test 4) duurden de menubeelden daardoor 135-166 ms zolang de
-  boost aan stond: bij elke terugkeer naar het menu 10-16 beelden, en twee keer
-  tijdens het achtergrond-laden in het menu.
-- **0: geen boost**, ook niet bij het opstarten. De regels `[boost]` blijven.
+- **2 (default since 19-10): only the CPU.** The loader sets the CPU to
+  1785 MHz through the clock service (clkrst, on old firmware pcv; the same route
+  as `cpu_clock`). The GPU keeps its own clock. After the first time the loader reads
+  the clock back; if it is not at 1785, every following boost is FastLoad (line
+  `[clock] load_boost 2: ...` in the log). Not tested on the Switch [O].
+  FastLoad also raises the memory clock (1600 MHz); this boost does not.
+- **1: FastLoad** (as before 19-10): CPU 1785 MHz, but the GPU at 76.8 MHz.
+  [M] On 19-10 (test 4) the menu frames took 135-166 ms because of this for as long as
+  the boost was on: 10-16 frames at every return to the menu, and twice
+  during background loading in the menu.
+- **0: no boost**, not at startup either. The `[boost]` lines remain.
 
-Wanneer de boost aan gaat:
+When the boost goes on:
 
-- **Het spel zegt het zelf.** Het spel print precies `[nx] boost 1` (aan) en
-  `[nx] boost 0` (uit), alleen met `OS.has_feature("switch_nx")`. De lader
-  herkent die regels in de log-haak (`__android_log_vprint`, ook als het logboek
-  uit staat). Godot's `print()` komt daar binnen via `AndroidLogger::logv`
-  (de enige aanroep in `libgodot_android.so`). Vangnet: na 60 s zonder
-  `boost 0` gaat de boost vanzelf uit. De stap waarin het spel `boost 0` zegt,
-  telt niet als een nieuwe laadbeurt (de regel hieronder): die stap was de
-  aangekondigde laadbeurt zelf (op 19-10 de stage-bouw, 31,8 s en 2861 opens).
-  Het logboek toont dan alleen `off (game)`.
-- **Een laadbeurt die niemand aankondigde** (een beeld van meer dan 100 ms met
-  meer dan 100 nieuwe opens): boost aan. Na precies 2 rustige beelden gaat hij
-  uit; het 3e beeld loopt al zonder boost (was 15; op 19-10 volgden daardoor op
-  elke laadbeurt 15-16 beelden van 150-183 ms). **Maar niet als FastLoad zodra
-  het spel zelf al eens `[nx] boost` zei**: dan kondigt het spel zijn laadbeurten
-  aan, en wat het niet aankondigt laadt het met opzet naast een getekend scherm.
-  [M] Test 4: na de `boost 0` van het menu (beeld 34) zette het achtergrond-laden
-  op beeld 79 FastLoad aan, met beelden van 151-166 ms. De CPU-boost
-  (`load_boost 2`) mag wel: die kost de GPU niets.
-- **Opstarten.** De lader start met FastLoad aan (vóór `config.txt` gelezen is);
-  met `load_boost 2` wisselt hij meteen daarna naar de CPU-boost. Hij telt geen
-  rustige beelden tot het grote opstartbeeld voorbij is (het eerste beeld met
-  meer dan 100 opens; op 19-10 beeld 2, 11,3 s) en nooit in de eerste 3 beelden.
-  Komt zo'n beeld niet, dan wacht hij hoogstens 10 beelden. Daarna geldt de
-  staart hierboven.
-- Met `cpu_clock 1785` is een boost overbodig: dan is `[boost]` alleen een
-  markering en blijft de GPU op volle snelheid.
+- **The game says so itself.** The game prints exactly `[nx] boost 1` (on) and
+  `[nx] boost 0` (off), only with `OS.has_feature("switch_nx")`. The loader
+  recognizes those lines in the log hook (`__android_log_vprint`, also when the log
+  is off). Godot's `print()` arrives there through `AndroidLogger::logv`
+  (the only call in `libgodot_android.so`). Safety net: after 60 s without
+  `boost 0` the boost goes off by itself. The step in which the game says `boost 0`
+  does not count as a new loading pass (the line below): that step was the
+  announced loading pass itself (on 19-10 the stage build, 31.8 s and 2861 opens).
+  The log then only shows `off (game)`.
+- **A loading pass that nobody announced** (a frame of more than 100 ms with
+  more than 100 new opens): boost on. After exactly 2 calm frames it goes
+  off; the 3rd frame already runs without boost (was 15; on 19-10 this caused
+  15-16 frames of 150-183 ms after every loading pass). **But not as FastLoad once
+  the game itself has ever said `[nx] boost`**: then the game announces its loading
+  passes, and what it does not announce it deliberately loads alongside a drawn screen.
+  [M] Test 4: after the `boost 0` of the menu (frame 34), background loading
+  turned on FastLoad at frame 79, with frames of 151-166 ms. The CPU boost
+  (`load_boost 2`) is allowed: it costs the GPU nothing.
+- **Startup.** The loader starts with FastLoad on (before `config.txt` has been read);
+  with `load_boost 2` it switches to the CPU boost right after that. It counts no
+  calm frames until the big startup frame has passed (the first frame with
+  more than 100 opens; on 19-10 frame 2, 11.3 s) and never in the first 3 frames.
+  If no such frame comes, it waits at most 10 frames. After that the
+  tail above applies.
+- With `cpu_clock 1785` a boost is unnecessary: then `[boost]` is only a
+  marker and the GPU stays at full speed.
 
-## Draden en kernen
+## Threads and cores
 
-De Switch heeft 4 kernen; kern 3 is van het systeem. [B] De lader maakt zijn
-eigen draden (de spel-draad, `main()`, de pad-sampler en de audio-feeder) met
-`threadCreate(..., 0x2C, -2)`: allemaal op kern 0. [M] Test 4 (19-10, de
-`[thread]`-regels): de draden van Godot (WorkerThread 0-2) en Mesa krijgen mask
-0x7 (kern 0-2) en draaiden op kern 1, 2 en 0. Hun prioriteit is 0x3B [B, libnx]:
-lager dan die van de spel-draad.
+The Switch has 4 cores; core 3 belongs to the system. [B] The loader creates its
+own threads (the game thread, `main()`, the pad sampler and the audio feeder) with
+`threadCreate(..., 0x2C, -2)`: all on core 0. [M] Test 4 (19-10, the
+`[thread]` lines): the threads of Godot (WorkerThread 0-2) and Mesa get mask
+0x7 (cores 0-2) and ran on cores 1, 2 and 0. Their priority is 0x3B [B, libnx]:
+lower than that of the game thread.
 
-Draden met dezelfde prioriteit op één kern wisselen elkaar alleen af als de
-lopende draad wacht (Horizon wisselt alleen prioriteit 59 = 0x3B om de 10 ms af [A]).
-De audio-feeder mixt de hele klank van een buffer (Godot's callback). Op kern 0
-pakt hij de kern zodra de spel-draad even wacht (Jolt, GPU) en houdt hem tot hij
-zelf klaar is, ook als de spel-draad al verder kon [A]. Een lagere draad (0x3B) op
-kern 0 houdt de spel-draad niet op: die wordt meteen onderbroken.
+Threads with the same priority on one core only take turns when the
+running thread waits (Horizon only rotates priority 59 = 0x3B every 10 ms [A]).
+The audio feeder mixes the whole sound of a buffer (Godot's callback). On core 0
+it grabs the core as soon as the game thread waits briefly (Jolt, GPU) and holds it
+until it is done itself, even if the game thread could already continue [A]. A lower
+thread (0x3B) on core 0 does not hold up the game thread: it is preempted right away.
 
-- `thread_cores 1` (standaard sinds 19-10): de feeder naar kern 2, `main()` en
-  de pad-sampler naar kern 1. De spel-draad houdt kern 0. De draden van Godot en
-  Mesa houden kern 0-2: zo helpen ze ook op kern 0 als de spel-draad wacht (bv.
-  op de Jolt-taken).
-- `thread_cores 2`: ook de draden van Godot en Mesa alleen op kern 1 en 2 (het
-  oude `thread_cores 1`). Dan staat kern 0 stil als de spel-draad wacht.
-- `thread_cores 0`: niets verplaatsen.
-- `audio_core` / `main_core` 1 of 2: die kern voor de feeder / voor `main()` en
-  de pad-sampler, wat `thread_cores` ook zegt.
+- `thread_cores 1` (default since 19-10): the feeder to core 2, `main()` and
+  the pad sampler to core 1. The game thread keeps core 0. The threads of Godot and
+  Mesa keep cores 0-2: that way they also help on core 0 when the game thread waits (e.g.
+  on the Jolt tasks).
+- `thread_cores 2`: the threads of Godot and Mesa also only on cores 1 and 2 (the
+  old `thread_cores 1`). Then core 0 sits idle when the game thread waits.
+- `thread_cores 0`: move nothing.
+- `audio_core` / `main_core` 1 or 2: that core for the feeder / for `main()` and
+  the pad sampler, whatever `thread_cores` says.
 
-Waarom `thread_cores 1` veilig de standaard kan zijn: de draden die verhuizen
-roepen de nep-JNI niet aan, en de engine alleen via Godot's meng-callback; die
-draait op Android zelf ook op een eigen draad (OpenSL). De draden van Godot die
-wel JNI kunnen gebruiken, draaiden al naast de spel-draad op kern 1-2 [M]. Wel was
-de JNI-lijst van lokale verwijzingen één stapel voor alle draden: een
-`PopLocalFrame` van de ene draad kon verwijzingen van een andere draad vrijgeven.
-Die lijst is nu per draad (`source/jni_locals.c`; de host-test bewijst het met
-8 draden: met de oude manier gaf 63 % van de vrijgaven een verwijzing van een
-andere draad vrij). Of `libgodot_android.so` `PushLocalFrame` gebruikt, is [O].
-Niet op de Switch getest. Kijk na een run: staat de feeder op kern 2 (`[thread]
-audio ... -> core 2`)? Een run van 10 minuten met een zwerm, HOME in en uit, en
-een keer afsluiten. Problemen: `thread_cores 0`, of alleen `audio_core 2`.
+Why `thread_cores 1` can safely be the default: the threads that move
+do not call the fake JNI, and call the engine only through Godot's mix callback; on
+Android itself that also runs on its own thread (OpenSL). The Godot threads that
+can use JNI were already running next to the game thread on cores 1-2 [M]. However,
+the JNI list of local references was one stack for all threads: a
+`PopLocalFrame` from one thread could free references of another thread.
+That list is now per thread (`source/jni_locals.c`; the host test proves it with
+8 threads: with the old way, 63 % of the frees released a reference of
+another thread). Whether `libgodot_android.so` uses `PushLocalFrame` is [O].
+Not tested on the Switch. Check after a run: is the feeder on core 2 (`[thread]
+audio ... -> core 2`)? A run of 10 minutes with a swarm, HOME in and out, and
+close it once. Problems: `thread_cores 0`, or only `audio_core 2`.
 
-## Logboek
+## Log
 
-`save/megabonk_debug.log`; het wordt ongeveer elke seconde weggeschreven (regels
-met `ERROR`, `FAIL` of `!!` meteen) en elke gelijke regel staat er hoogstens 20
-keer in. `save/boot_stats.txt` heeft de opstartfasen en elk beeld boven 100 ms.
+`save/megabonk_debug.log`; it is written to disk about every second (lines
+with `ERROR`, `FAIL` or `!!` right away) and each identical line appears in it at most 20
+times. `save/boot_stats.txt` has the startup phases and every frame over 100 ms.
 
-**De vorige 5 runs blijven staan** (sinds 25-10, `source/log_keep.c`): bij elke start
-schuift de lader de oude bestanden een plek op, vóór hij een nieuw logboek begint:
-`megabonk_debug.log` wordt `megabonk_debug.1.log` (de vorige run), `.1` wordt `.2`, ...
-tot `.5`; de oudste (`.5`) gaat weg. Net zo `boot_stats.txt` -> `boot_stats.1.txt` ...
-`boot_stats.5.txt`. Let op: elke start telt, ook een start die meteen vastliep. Kopieer
-dus na hoogstens 5 starts.
+**The previous 5 runs are kept** (since 25-10, `source/log_keep.c`): at every start
+the loader shifts the old files up one place, before it begins a new log:
+`megabonk_debug.log` becomes `megabonk_debug.1.log` (the previous run), `.1` becomes `.2`, ...
+up to `.5`; the oldest (`.5`) is removed. Likewise `boot_stats.txt` -> `boot_stats.1.txt` ...
+`boot_stats.5.txt`. Note: every start counts, including a start that hung right away. So copy
+them after at most 5 starts.
 
-| Regel | Betekenis |
+| Line | Meaning |
 |---|---|
-| `[godot 41234ms #1180] ...` | een regel van de engine; ms op de klok van `boot_stats.txt`, `#` = beeldnummer zoals in de stall-regels |
-| `[perf] stall 312 ms @frame 1181 (asset opens=..., from pack=...) io +12 opens (10 ram), 3 miss, open 4 ms, read 20 ms` | een beeld boven 80 ms, met wat dat beeld aan bestanden deed: nieuwe opens (waarvan uit RAM), missers (bestanden die er niet zijn, bv. `x.remap`) en de tijd in `AAssetManager_open` en `AAsset_read` (`open` bevat ook het eerste lezen van een bestand dat in de RAM-cache komt: dat gebeurt binnen `AAssetManager_open`). Hoogstens 80 per fase (de teller begint opnieuw als een laad-boost afloopt), 2000 per sessie |
-| `[perf] frame 600: ... N stalls > 80 ms since the last line (worst X ms @frame F)` | om de 600 beelden: totalen en de haperingen die geen eigen regel meer kregen |
-| `[fps] 120 frames: ...` | gemiddelde beeldtijd van gewone beelden (hoogstens 100 ms) |
-| `[boost] on\|off @frame N (game\|load\|calm\|HOME) (CPU 1785 MHz, the GPU keeps its clock)` | de laad-boost gaat aan of uit, met de reden; bij aan ook hoe (`(FastLoad: the GPU on 76.8 MHz)`, of alleen een markering) |
-| `[thread] <soort> ...: core N (ideal I, mask 0x..) -> core M` | op welke kern een draad draait, en waar hij heen ging (`thread_cores`, `audio_core`, `main_core`) |
-| `[audio] mix X ms/s, max Y ms; N calls/s, resample Z ms/s, dry D, core C (10.0 s)` | om de 10 s: de tijd in Godot's meng-callback (X ms per seconde = X/10 % van één kern), het langste mixen, hoe vaak, het omzetten naar 48 kHz, `dry` = buffers die de hardware leeg aantroffen (een gat in de klank), en op welke kern de feeder draait |
-| `[clock] ...` | `cpu_clock` en `load_boost 2`: gelukt of niet, en hoe vaak het systeem de klok terugzette |
-| `[jni] ...` | de lijst van lokale JNI-verwijzingen is vol (8192), of meer dan 32 draden of frames tegelijk (één keer per soort) |
-| `[pack] pack_shared_fd ...`, `[ovr] override.cfg: ...` | welke stand van het pakket en welke Godot-instellingen gelden |
-| `[cfg] profiel: ...` | welke sleutels uit `save/config_test.txt` kwamen (zie "Testprofiel"), of `geen` |
-| `[log] earlier runs kept: ...` | de oude logboeken schoven een plek op (`megabonk_debug.1.log` = de vorige run); hoeveel er verschoven |
+| `[godot 41234ms #1180] ...` | a line from the engine; ms on the clock of `boot_stats.txt`, `#` = frame number as in the stall lines |
+| `[perf] stall 312 ms @frame 1181 (asset opens=..., from pack=...) io +12 opens (10 ram), 3 miss, open 4 ms, read 20 ms` | a frame over 80 ms, with what that frame did with files: new opens (of which from RAM), misses (files that do not exist, e.g. `x.remap`) and the time in `AAssetManager_open` and `AAsset_read` (`open` also includes the first read of a file that goes into the RAM cache: that happens inside `AAssetManager_open`). At most 80 per phase (the counter starts over when a load boost ends), 2000 per session |
+| `[perf] frame 600: ... N stalls > 80 ms since the last line (worst X ms @frame F)` | every 600 frames: totals and the hitches that no longer got their own line |
+| `[fps] 120 frames: ...` | average frame time of ordinary frames (at most 100 ms) |
+| `[boost] on\|off @frame N (game\|load\|calm\|HOME) (CPU 1785 MHz, the GPU keeps its clock)` | the load boost goes on or off, with the reason; for on also how (`(FastLoad: the GPU on 76.8 MHz)`, or only a marker) |
+| `[thread] <soort> ...: core N (ideal I, mask 0x..) -> core M` | which core a thread runs on, and where it moved to (`thread_cores`, `audio_core`, `main_core`) |
+| `[audio] mix X ms/s, max Y ms; N calls/s, resample Z ms/s, dry D, core C (10.0 s)` | every 10 s: the time in Godot's mix callback (X ms per second = X/10 % of one core), the longest mix, how often, the conversion to 48 kHz, `dry` = buffers that the hardware found empty (a gap in the sound), and which core the feeder runs on |
+| `[clock] ...` | `cpu_clock` and `load_boost 2`: succeeded or not, and how often the system reset the clock |
+| `[jni] ...` | the list of local JNI references is full (8192), or more than 32 threads or frames at once (once per kind) |
+| `[pack] pack_shared_fd ...`, `[ovr] override.cfg: ...` | which mode of the pack and which Godot settings apply |
+| `[cfg] profiel: ...` | which keys came from `save/config_test.txt` (see "Test profile"), or `geen` |
+| `[log] earlier runs kept: ...` | the old logs shifted up one place (`megabonk_debug.1.log` = the previous run); how many were shifted |
 
-## Rust-extensies (GDExtension)
+## Rust extensions (GDExtension)
 
-De namaak doet zwaar rekenwerk in Rust: `game/native/mb_core`, een GDExtension. De
-Android-versie bouw je op de pc met `game/native/build_mb_core_android.ps1` (Android NDK r27c,
-API 24); dat geeft `bin/libmb_core.android.arm64.so` en controleert of de lader hem kan laden.
-`maak_switch_build.ps1 -SD` zet hem naast de `.nro`.
+The remake does heavy computation in Rust: `game/native/mb_core`, a GDExtension. You build the
+Android version on the PC with `game/native/build_mb_core_android.ps1` (Android NDK r27c,
+API 24); that produces `bin/libmb_core.android.arm64.so` and checks whether the loader can load it.
+`maak_switch_build.ps1 -SD` puts it next to the `.nro`.
 
-De engine vraagt de library op met `dlopen`. De lader (`source/ext_loader.c`) laadt hem dan zelf: eerst
-naast de `.nro` (`<data_root>/<naam>`, dan `/switch/megabonk_nx/<naam>`), anders uit het asset-pakket (als
-het pakket de `.so` bevat). Hij vult de relocaties in (alleen RELATIVE, GLOB_DAT, JUMP_SLOT en ABS64; geen
-ELF-TLS), koppelt de imports aan de eigen tabel en draait de init-array. Voor de extensie regelt hij ook:
-pthread-sleutels in één libnx-TLS-plek (libnx heeft er maar 12 per draad), futex voor Rust's
-Mutex/Condvar (via svcWaitForAddress), getrandom, en stdout/stderr van Rust naar het logboek.
+The engine requests the library with `dlopen`. The loader (`source/ext_loader.c`) then loads it itself: first
+next to the `.nro` (`<data_root>/<naam>`, then `/switch/megabonk_nx/<naam>`), otherwise from the asset pack (if
+the pack contains the `.so`). It fills in the relocations (only RELATIVE, GLOB_DAT, JUMP_SLOT and ABS64; no
+ELF TLS), links the imports to its own table and runs the init array. For the extension it also handles:
+pthread keys in one libnx TLS slot (libnx only has 12 per thread), futex for Rust's
+Mutex/Condvar (via svcWaitForAddress), getrandom, and stdout/stderr from Rust to the log.
 
-In het logboek staan regels met `[ext]`: waar de `.so` vandaan kwam en op welk adres hij staat; bij een
-fout staat er `!! [ext]` met de reden. Ontbreekt de `.so`, dan start het spel zonder de extensie (de engine
-meldt "Can't open dynamic library").
+The log has lines with `[ext]`: where the `.so` came from and at which address it sits; on an
+error there is `!! [ext]` with the reason. If the `.so` is missing, the game starts without the extension (the engine
+reports "Can't open dynamic library").
 
-## Bouwen
+## Building
 
-Bouwen met `make` vraagt devkitA64, libnx, de portlibs `switch-zlib` en `switch-libexpat`
-(devkitPro-pacman) en een Mesa-SDK voor Horizon, uitgepakt in `mesa-sdk/` (zie
-[danfromtico/mesa-switch](https://github.com/danfromtico/mesa-switch); gebruikt: Mesa 26.2.4).
+Building with `make` requires devkitA64, libnx, the portlibs `switch-zlib` and `switch-libexpat`
+(devkitPro pacman) and a Mesa SDK for Horizon, unpacked into `mesa-sdk/` (see
+[danfromtico/mesa-switch](https://github.com/danfromtico/mesa-switch); used: Mesa 26.2.4).
 
-## Herkomst en licentie
+## Origin and license
 
-MIT, zie `LICENSE`. Gebaseerd op:
+MIT, see `LICENSE`. Based on:
 
-- [artslay/galaxian_nx](https://github.com/artslay/galaxian_nx): de Godot 4.7-lader (Galaxy on Fire);
-- [delsonazevedo](https://github.com/delsonazevedo): de oorspronkelijke Godot 4-lader voor Switch;
-- TheFloW, fgsfds en Rinnegatamante: de so-loader-techniek;
-- [danfromtico/mesa-switch](https://github.com/danfromtico/mesa-switch) en NaGaa95: Mesa (NVK, nvc0, EGL) voor Horizon;
+- [artslay/galaxian_nx](https://github.com/artslay/galaxian_nx): the Godot 4.7 loader (Galaxy on Fire);
+- [delsonazevedo](https://github.com/delsonazevedo): the original Godot 4 loader for Switch;
+- TheFloW, fgsfds and Rinnegatamante: the so-loader technique;
+- [danfromtico/mesa-switch](https://github.com/danfromtico/mesa-switch) and NaGaa95: Mesa (NVK, nvc0, EGL) for Horizon;
 - Godot Engine (MIT).

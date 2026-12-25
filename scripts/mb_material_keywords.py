@@ -4,12 +4,13 @@ De keywords kiezen de shadervariant (b.v. MK Toon: _MK_LIGHT_CEL, _MK_OUTLINE_HU
 mb_godot_export.py (stap materials) gebruikt ze. Gebruik: venv/Scripts/python.exe -I scripts/mb_material_keywords.py
 """
 import json
+import os
 from pathlib import Path
 
 import UnityPy
 
 ROOT = Path(__file__).resolve().parents[1]
-GAME = ROOT / 're' / 'game_21750826' / 'Megabonk_Data'
+GAME = Path(os.environ.get('MEGABONK_DATA') or ROOT / 're' / 'game_21750826' / 'Megabonk_Data')
 FILES = ['globalgamemanagers.assets', 'resources.assets'] + sorted(p.name for p in GAME.glob('sharedassets*.assets')) \
     + sorted(p.name for p in GAME.glob('level*') if not p.suffix)
 

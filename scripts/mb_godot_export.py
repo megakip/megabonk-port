@@ -23,7 +23,7 @@ REPO = ROOT.parent
 DATA = ROOT / 'data'
 EXPORT = ROOT / 'assets' / 'export'
 MODELS = ROOT / 'assets' / 'models' / 'FBX_Animator'
-FFMPEG = Path(os.environ.get('LOCALAPPDATA', '')) / 'Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-8.1.2-full_build/bin/ffmpeg.exe'
+FFMPEG = os.environ.get('MEGABONK_FFMPEG') or 'ffmpeg'
 PREFAB_FILES = ('sharedassets1.assets', 'sharedassets2.assets', 'sharedassets4.assets', 'level1', 'level2', 'level4')
 NODE_BAD = re.compile(r'[.:@/"%\\]')
 
@@ -37,6 +37,18 @@ def log(msg):
 
 def res(p: Path, godot: Path) -> str:
     return 'res://' + p.relative_to(godot).as_posix()
+
+
+def copy_tree(src, dst):
+    """shutil.copytree with several files at a time (thousands of small files, and the virus scanner looks at each one)."""
+    todo = []
+
+    def later(a, b):
+        todo.append((a, b))
+        return b
+    shutil.copytree(src, dst, copy_function=later)
+    with concurrent.futures.ThreadPoolExecutor(16) as ex:
+        list(ex.map(lambda t: shutil.copyfile(*t), todo))
 
 
 def parse_ref(r):
@@ -68,7 +80,7 @@ def step_data(godot):
         t = dst / d.name
         if t.exists():
             shutil.rmtree(t)
-        shutil.copytree(d, t)
+        copy_tree(d, t)
         n += sum(1 for _ in t.rglob('*.json'))
     for f in DATA.glob('*.json'):
         shutil.copy2(f, dst / f.name)
@@ -96,7 +108,7 @@ def step_animators(godot):
         t = dst / sub
         if t.exists():
             shutil.rmtree(t)
-        shutil.copytree(DATA / '_unity' / sub, t)
+        copy_tree(DATA / '_unity' / sub, t)
     mapping = {}
     for p in sorted((DATA / 'CharacterData').glob('*.json')):
         ref = json.load(open(p, encoding='utf-8')).get('prefab') or ''
@@ -848,7 +860,7 @@ def step_audio(godot):
     out.mkdir(parents=True, exist_ok=True)
     src = sorted((EXPORT / 'AudioClip').glob('*.wav'))
     todo = [p for p in src if not (out / (p.stem + '.ogg')).exists()]
-    exe = str(FFMPEG) if FFMPEG.exists() else 'ffmpeg'
+    exe = FFMPEG
 
     def conv(p):
         r = subprocess.run([exe, '-v', 'error', '-y', '-i', str(p), '-c:a', 'libvorbis', '-q:a', '5', str(out / (p.stem + '.ogg'))],

@@ -19,7 +19,7 @@ from pathlib import Path
 import UnityPy
 
 ROOT = Path(__file__).resolve().parents[1]
-GAME = ROOT / 're' / 'game_21750826' / 'Megabonk_Data'
+GAME = Path(os.environ.get('MEGABONK_DATA') or ROOT / 're' / 'game_21750826' / 'Megabonk_Data')
 GODOT = ROOT / 'game'
 DATA_MAT = ROOT / 'data' / '_unity' / 'Material'
 MAX_H = 32766.0       # Unity TerrainData: hoogtes als int16, 32766 = de volle hoogte
