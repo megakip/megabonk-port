@@ -1,0 +1,19 @@
+[package]
+name = "mb_core"
+version = "0.1.0"
+edition = "2021"
+description = "Megabonk-basis: het rekenwerk van de vijanden (EnemyManager) als GDExtension"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# zelfde versie als monster-spel/native/fx_core (gebouwd tegen de API van Godot 4.7)
+godot = { version = "0.5.5", features = ["api-4-7"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false

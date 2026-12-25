@@ -1,0 +1,7 @@
+build/
+mesa-sdk/
+mesa-sdk.zip
+*.nro
+*.nacp
+*.elf
+*.map

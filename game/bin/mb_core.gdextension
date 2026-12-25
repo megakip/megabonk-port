@@ -1,0 +1,10 @@
+; De Rust-kern van de vijanden (native/mb_core, godot-rust): de natuurkunde-stap van EnemyManager.
+; Bouwen: native/build_mb_core.cmd (README "Rust-kern (mb_core)"). Zonder de bibliotheek rekent GDScript (zelfde uitkomst).
+[configuration]
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = 4.7
+reloadable = false
+
+[libraries]
+windows.x86_64 = "res://bin/mb_core.windows.x86_64.dll"
+android.arm64 = "res://bin/libmb_core.android.arm64.so"
