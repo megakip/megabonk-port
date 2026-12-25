@@ -18,7 +18,8 @@ ok = [pver == 2, iver == 2, pid == iid, fsize == ps, pdc == idc, psize == ps, 0 
       56 + cnt * 24 + pathsz == isz]
 print('koppen', ok)
 ents = idx[56:56 + cnt * 24]; paths = idx[56 + cnt * 24:]
-print('checksum', fnv(fnv(FNV_OFFSET, ents), paths) == chk)
+ok.append(fnv(fnv(FNV_OFFSET, ents), paths) == chk)
+print('checksum', ok[-1])
 prev = None; bad = 0; table = {}
 for i in range(cnt):
     off, size, po, pl = struct.unpack('<QQII', ents[i * 24:i * 24 + 24])
@@ -36,3 +37,4 @@ if assets:
                 lp = os.path.join(assets, 'assets', *name.split('/'))
             b = open(lp, 'rb').read()
             print('gelijk aan los bestand:', a == b, name[:70])
+sys.exit(0 if all(ok) and not bad else 1)

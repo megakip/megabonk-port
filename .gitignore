@@ -51,3 +51,7 @@ venv/
 __pycache__/
 *.pyc
 override.cfg
+
+/tools/
+/work/
+/SD-CARD/

@@ -14,11 +14,11 @@
 #   venv/Scripts/python.exe -I scripts/mb_clip_euler.py --check-active
 # scripts/core/clip_euler.gd vervangt daarmee de draai-tracks van die botten (spelers: unity_animator.gd, de kist:
 # chest_opening_3d.gd). Draaien na mb_dump_unity.py (data/_hierarchy) en mb_godot_export.py.
-import argparse, bisect, json, math, re, struct, zlib
+import argparse, bisect, json, math, os, re, struct, zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-GAME = r'C:\Program Files (x86)\Steam\steamapps\common\Megabonk\Megabonk_Data'
+GAME = os.environ.get('MEGABONK_DATA') or r'C:\Program Files (x86)\Steam\steamapps\common\Megabonk\Megabonk_Data'
 FPS = 30.0
 REF = re.compile(r'AnimationClip:(.*)@([^#@]+)#(\d+)$')
 CTRL = re.compile(r'AnimatorController:(.*)@([^#@]+)#(\d+)$')

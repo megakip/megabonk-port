@@ -21,11 +21,11 @@
 # Het venster "Popup" staat uit in de scene en gaat aan door de code (ShowAchievements) [B] AchievementPopup.c: daarom
 # staat hij wel in de dump. Het tweede pictogram "Icon" (uit in de scene) en zijn Border blijven weg.
 # Na afloop controleert het script de vaste waarden tegen de bestaande meter-dumps en meldt een verschil.
-import argparse, glob, json, struct, sys
+import argparse, glob, json, os, struct, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-GAME = ROOT / "re" / "game_21750826" / "Megabonk_Data"
+GAME = Path(os.environ.get("MEGABONK_DATA") or ROOT / "re" / "game_21750826" / "Megabonk_Data")
 OUT = ROOT / "game" / "data" / "ui" / "spel_prestatie_melding.json"
 HIER = ROOT / "data" / "_hierarchy" / "level1" / "AlwaysManagers.json"
 COMP = ROOT / "data" / "_components"

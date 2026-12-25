@@ -13,7 +13,7 @@ import UnityPy
 from UnityPy.helpers.TypeTreeGenerator import TypeTreeGenerator
 
 ROOT = Path(__file__).resolve().parent.parent
-GAME = r'C:\Program Files (x86)\Steam\steamapps\common\Megabonk\Megabonk_Data'
+GAME = os.environ.get('MEGABONK_DATA') or r'C:\Program Files (x86)\Steam\steamapps\common\Megabonk\Megabonk_Data'
 UNITY = '2023.2.22f1'
 LOCALE = 'en'
 BAD = re.compile(r'[<>:"/\\|?*]')
@@ -100,7 +100,10 @@ class Dumper:
         t0 = time.time()
         self.out = out
         self.gen = TypeTreeGenerator(UNITY, 'AssetStudio')
-        self.gen.load_il2cpp((ROOT / 're/bin/GameAssembly.dll').read_bytes(), (ROOT / 're/bin/global-metadata.dat').read_bytes())
+        dll, meta = ROOT / 're/bin/GameAssembly.dll', ROOT / 're/bin/global-metadata.dat'
+        if not dll.exists():                                # no copies in re/bin: read them from the game itself
+            dll, meta = Path(game).parent / 'GameAssembly.dll', Path(game) / 'il2cpp_data/Metadata/global-metadata.dat'
+        self.gen.load_il2cpp(dll.read_bytes(), meta.read_bytes())
         self.env = UnityPy.load(game)
         self.env.typetree_generator = self.gen
         print('loaded %d files in %.0f s' % (len(self.env.files), time.time() - t0), flush=True)

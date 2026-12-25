@@ -11,6 +11,7 @@ top_level = true van (de punten zijn al wereldcoördinaten).
 Gebruik: venv/Scripts/python.exe -I scripts/mb_combined_export.py [scène ...]   (standaard level1)
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -18,7 +19,7 @@ import UnityPy
 from UnityPy.helpers.MeshHelper import MeshHandler
 
 ROOT = Path(__file__).resolve().parents[1]
-GAME = ROOT / 're' / 'game_21750826' / 'Megabonk_Data'
+GAME = Path(os.environ.get('MEGABONK_DATA') or ROOT / 're' / 'game_21750826' / 'Megabonk_Data')
 GODOT = ROOT / 'game'
 
 
